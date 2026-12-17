@@ -1,0 +1,88 @@
+<header class="bar">
+  <div class="wrap">
+    <span>Infrastructure planning</span>
+    <a href="https://github.com/guhanp09/delivery-dependency-planner#readme">Source and methods ↗</a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div class="intro-copy">
+      <h1>Delivery dependency planner</h1>
+      <p>Trace supplier and site delays to the rack installation date. Compare recovery options and see who owns the next decision.</p>
+    </div>
+    <div class="study"><span>Synthetic program</span><strong>Bengaluru · Jan–Feb 2027</strong></div>
+  </section>
+  <div class="scenario-buttons" aria-label="Supply scenarios">
+    @for (item of scenarios; track item.id) {
+      <button type="button" [class.chosen]="item.id === selectedId()" [attr.aria-pressed]="item.id === selectedId()" (click)="choose(item.id)">{{ item.label }}</button>
+    }
+  </div>
+
+  @let assessment = result();
+  @let recommendation = assessment.recommended;
+  <section class="rollup" aria-label="Forecast summary" aria-live="polite">
+    <div><span>Committed readiness</span><strong>{{ date(target) }}</strong><small>Working calendar</small></div>
+    <div><span>Current forecast</span><strong [class.risk]="assessment.slip">{{ date(assessment.current.ready) }}</strong><small>{{ assessment.slip }} workdays late</small></div>
+    <div><span>Forecast after recovery</span><strong>{{ date(recommendation?.proposed?.ready ?? assessment.current.ready) }}</strong><small>{{ recommendation?.daysRecovered ?? 0 }} workdays recovered</small></div>
+    <div><span>Remaining gap</span><strong>{{ assessment.residual }} days</strong><small>After recommended action</small></div>
+  </section>
+
+  <section class="decision" aria-labelledby="decision-heading">
+    <div class="decision-top">
+      <div>
+        <span class="context">{{ scenario().label }}</span>
+        <h2 id="decision-heading">{{ recommendation?.label ?? (assessment.slip ? 'Escalate the readiness gap' : 'Keep the committed plan') }}</h2>
+        <p>{{ scenario().cause }}</p>
+      </div>
+      <button class="primary" type="button" (click)="downloadBrief()">Download decision brief</button>
+    </div>
+    <div class="decision-facts">
+      <div><span>Decision owner</span><strong>{{ recommendation?.owner ?? scenario().owner }}</strong></div>
+      <div><span>Incremental cost</span><strong>{{ money(recommendation?.cost ?? 0) }}</strong></div>
+      <div><span>Decision by</span><strong>{{ prettyDate(decisionBy) }}</strong></div>
+    </div>
+    @if (assessment.residual) {
+      <p class="escalate">Escalate the remaining {{ assessment.residual }} workdays to {{ scenario().owner }}. Keep the current commitment visible until reviewed.</p>
+    }
+  </section>
+
+  @if (assessment.candidates.length) {
+    <section class="options" aria-labelledby="options-heading">
+      <div class="section-head"><h2 id="options-heading">Recovery options</h2><p>{{ money(budget) }} delegated approval limit</p></div>
+      @for (option of assessment.candidates; track option.id) {
+        <div class="option">
+          <div><strong>{{ option.label }}</strong><small>{{ option.owner }} · {{ money(option.cost) }}</small></div>
+          <span class="option-days">{{ option.daysRecovered }} days recovered</span>
+          <span [class.status-good]="option.eligible">{{ option.reason || (option.id === recommendation?.id ? 'Recommended' : 'Eligible') }}</span>
+        </div>
+      }
+    </section>
+  }
+
+  <section class="schedule" aria-labelledby="schedule-heading">
+    <div class="section-head">
+      <div><h2 id="schedule-heading">Current delivery schedule</h2><p>Critical activities have zero slack. The dashed line marks the commitment.</p></div>
+      <p class="key"><span></span> Critical activity</p>
+    </div>
+    <div class="timeline">
+      <div class="time-scale">
+        <span>Activity and owner</span>
+        <div aria-hidden="true">
+          @for (day of dayLabels(); track day) {
+            <span [style.left.%]="progress(day)">{{ date(day) }}</span>
+          }
+        </div>
+      </div>
+      @for (row of assessment.current.rows; track row.id) {
+        <div class="timeline-row" [attr.aria-label]="row.label + ', ' + row.owner + ', ' + date(row.earlyStart) + ' to ' + date(row.earlyFinish) + ', ' + row.slack + ' days of slack'">
+          <div><strong>{{ row.label }}</strong><small>{{ row.owner }} · {{ row.slack }} days slack</small><small class="mobile-date">{{ date(row.earlyStart) }} to {{ date(row.earlyFinish) }}</small></div>
+          <div class="track" aria-hidden="true">
+            <span class="target" [style.left.%]="progress(target)"></span>
+            <span class="work" [class.critical]="row.slack === 0" [style.left.%]="progress(row.earlyStart)" [style.width.%]="progress(row.days)"></span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+  <footer>Independent work sample using synthetic activities, dates and costs. Approvals stay with program owners.</footer>
+</main>
